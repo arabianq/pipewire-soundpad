@@ -1,17 +1,17 @@
 Package: pwsp
-Version: 1.18.0+git20261215.e090e16
+Version: 1.18.0+git20261215.f79a284
 Architecture: amd64
 Homepage: https://pwsp.arabianq.ru
 Maintainer: arabian
-Installed-Size: 39652
+Installed-Size: 39583
 Depends: libasound2t64 (>= 1.1.0), libc6 (>= 2.34), libc6 (>= 2.43), libpipewire-0.3-0t64 (>= 0.3.50), libssl3t64 (>= 3.0.0)
 Priority: optional
 Section: sound
-Filename: pool/main/p/pwsp/pwsp_1.18.0+git20261215.e090e16_amd64.deb
-Size: 8616388
-SHA256: a8065c4206e6205647127737d804316475c50a02464b4f5225187189e8387375
-SHA1: 81f4d25a50e4ffd8032af680deabcbc16ed3ad4a
-MD5sum: e6655c6c43f33823e4b79edd26dba581
+Filename: pool/main/p/pwsp/pwsp_1.18.0+git20261215.f79a284_amd64.deb
+Size: 8614052
+SHA256: 24ea8c76ee3d244075df490e83b11d4522310beaaf9c6116e48a15ed7c5d162f
+SHA1: 38a3d9ec65c87496d70f81f17eb574f83ab391dc
+MD5sum: e2385c4557b56a26383f21233030e8af
 Description: PWSP lets you play audio files through your microphone. Has both CLI and GUI
  clients.
 
