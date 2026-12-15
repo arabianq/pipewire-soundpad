@@ -15,7 +15,6 @@ serde.workspace = true
 serde_json.workspace = true
 
 dirs.workspace = true
-itertools.workspace = true
 evdev.workspace = true
 anyhow.workspace = true
 rustix.workspace = true

@@ -15,7 +15,6 @@ tokio.workspace = true
 
 opener.workspace = true
 rfd.workspace = true
-itertools.workspace = true
 anyhow.workspace = true
 
 serde.workspace = true
