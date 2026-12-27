@@ -1,0 +1,30 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabledManagers": ["cargo", "github-actions"],
+  "schedule": ["* * * * 1"],
+  "cargo": {
+    "rangeStrategy": "bump"
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["egui*", "eframe"],
+      "groupName": "egui-stack"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["serde*"],
+      "groupName": "serde-stack"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["tokio*", "reqwest"],
+      "groupName": "tokio-stack"
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["clap*"],
+      "groupName": "clap-stack"
+    }
+  ]
+}

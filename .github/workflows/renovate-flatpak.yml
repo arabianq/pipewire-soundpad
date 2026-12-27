@@ -1,4 +1,4 @@
-name: Dependabot Flatpak Cargo Sources
+name: Renovate Flatpak Cargo Sources
 
 on:
   pull_request:
@@ -8,7 +8,9 @@ on:
 
 jobs:
   update-cargo-sources:
-    if: github.actor == 'dependabot[bot]'
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write # Needed to push back to the branch
