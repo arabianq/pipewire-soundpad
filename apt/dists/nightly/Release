@@ -1,28 +1,28 @@
 Origin: arabianq
 Label: PipeWire Soundpad
 Codename: nightly
-Date: Tue, 15 Dec 2026 15:06:15 UTC
+Date: Sun, 27 Dec 2026 13:20:36 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Nightly APT Repository for PWSP
 MD5Sum:
- ce47338ea69b31312db34945ca236dd8 651 main/binary-amd64/Packages
- c4e87c696f28e31d4489cb2c0fdf90be 454 main/binary-amd64/Packages.gz
+ fcdf45ae51bee2422865ed2acfc4b0ae 651 main/binary-amd64/Packages
+ 7133b880c73fd19813a4cb5d6e18cbe5 454 main/binary-amd64/Packages.gz
  facbb80485897bc6e0d67e37e5dd38e8 123 main/binary-amd64/Release
- 21e99223f0efd1aa2503fc44cd73f074 711 main/binary-arm64/Packages
- b510f96b7b81c3df80655697a1ad09cd 466 main/binary-arm64/Packages.gz
+ 002aa416529a72ff3a77ff95ba8b91a3 711 main/binary-arm64/Packages
+ d18c9e47b22d92202c3cef26654b9076 463 main/binary-arm64/Packages.gz
  7418f9ee7493009aeaa4417f5d11ee62 123 main/binary-arm64/Release
 SHA1:
- b377b7077440b09ce6c80982d7a20986990e91d3 651 main/binary-amd64/Packages
- 5a77dc98181fce1ec6b0820caf81b5473e7d180c 454 main/binary-amd64/Packages.gz
+ cf1a0a3be24c8909295c1e2d5f1d134c30d32454 651 main/binary-amd64/Packages
+ b92bc0930d2b620d6257ce893e5e515ede224ae9 454 main/binary-amd64/Packages.gz
  66d8024fbaf66bb3aa03e04c8784ffc2d45d5e92 123 main/binary-amd64/Release
- c4586a18e6aab69b19e2af838accefe155b4fca6 711 main/binary-arm64/Packages
- b924398070f8aaa275a82d42330c6d7570195d62 466 main/binary-arm64/Packages.gz
+ 0427ceb249749e618e968ddad40f3454bb9596c1 711 main/binary-arm64/Packages
+ ff56119499b4d83ea5d735f6cf9f3c20fec1c74e 463 main/binary-arm64/Packages.gz
  f7984ac62248818b3d8a2c59250042d426414d8c 123 main/binary-arm64/Release
 SHA256:
- a42d0cbe8f120754adf01988cc6c0f67b4b85f90de6c3e9f16eea88ab2df0abe 651 main/binary-amd64/Packages
- c43500119a3d146486dd014d655b9ef3d6f7189e7db8d93b0164287c53cbd709 454 main/binary-amd64/Packages.gz
+ 5e98748521b3e03b2fd56aab8cbff0bcc73bf8c83d7c2c954cbd8f8a263a3a8e 651 main/binary-amd64/Packages
+ 987bf9bb87a2cb1aa729ad4f9297484731d81e3701d26964d17b64a24c421ccf 454 main/binary-amd64/Packages.gz
  b5a22f248703739051a84b584c2b0ea20a9b69b28e823c5a8b0aca5f33f90bba 123 main/binary-amd64/Release
- 1d365bfa82cb60d473219db60f57d96a617e2e6cbd2718def330fca92ddc0d04 711 main/binary-arm64/Packages
- 623694ca16e64d2b298db0f69b9f91c8f434e6d94795fce24146df9c3501f04c 466 main/binary-arm64/Packages.gz
+ 71fa8c598ba65faa365ebed2f1a080ed03718cdf01cfe92320212dd5a91b64c1 711 main/binary-arm64/Packages
+ fcbddf6a0487bf6e59eb2f8bcf7a17b2886f5c567d80c29f1d2d274bcdff87f0 463 main/binary-arm64/Packages.gz
  a5e6d2298cf4bded7fd380a4bb06d97be39e9ea1a0b42acd5190a44aad619c92 123 main/binary-arm64/Release
