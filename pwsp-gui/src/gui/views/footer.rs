@@ -37,15 +37,29 @@ impl SoundpadGui {
     fn draw_monitoring_volume(&mut self, ui: &mut Ui) {
         let volume = self.audio_player_state.monitoring_volume;
         let icon = Self::get_volume_icon(volume);
-        ui.add_sized(
-            [ICON_SIZE, FOOTER_ROW_HEIGHT],
-            Label::new(RichText::new(icon).size(ICON_SIZE)),
-        )
-        .on_hover_text(format!(
-            "{}: {:.0}%",
-            t!("gui.monitoring_volume"),
-            volume * 100.0
-        ));
+        let response = ui
+            .add_sized(
+                [ICON_SIZE, FOOTER_ROW_HEIGHT],
+                Button::new(RichText::new(icon).size(ICON_SIZE)).frame(false),
+            )
+            .on_hover_text(format!(
+                "{}: {:.0}%",
+                t!("gui.monitoring_volume"),
+                volume * 100.0
+            ));
+
+        if response.clicked() {
+            let state = &mut self.app_state;
+
+            state.monitoring_volume.value = if volume > 0.0 {
+                state.last_monitoring_volume = Some(volume);
+                0.0
+            } else {
+                state.last_monitoring_volume.unwrap_or(1.0)
+            };
+
+            state.monitoring_volume.dragged = true;
+        }
 
         Self::draw_volume_slider(ui, &mut self.app_state.monitoring_volume, volume);
     }
@@ -57,11 +71,25 @@ impl SoundpadGui {
         } else {
             ICON_MIC.codepoint
         };
-        ui.add_sized(
-            [ICON_SIZE, FOOTER_ROW_HEIGHT],
-            Label::new(RichText::new(icon).size(ICON_SIZE)),
-        )
-        .on_hover_text(format!("{}: {:.0}%", t!("gui.mic_volume"), volume * 100.0));
+        let response = ui
+            .add_sized(
+                [ICON_SIZE, FOOTER_ROW_HEIGHT],
+                Button::new(RichText::new(icon).size(ICON_SIZE)).frame(false),
+            )
+            .on_hover_text(format!("{}: {:.0}%", t!("gui.mic_volume"), volume * 100.0));
+
+        if response.clicked() {
+            let state = &mut self.app_state;
+
+            state.mic_volume.value = if volume > 0.0 {
+                state.last_mic_volume = Some(volume);
+                0.0
+            } else {
+                state.last_mic_volume.unwrap_or(1.0)
+            };
+
+            state.mic_volume.dragged = true;
+        }
 
         Self::draw_volume_slider(ui, &mut self.app_state.mic_volume, volume);
     }

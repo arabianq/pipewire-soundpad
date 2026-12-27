@@ -106,6 +106,9 @@ pub struct AppState {
     pub show_settings: bool,
     pub force_focus_search: bool,
 
+    pub last_monitoring_volume: Option<f32>,
+    pub last_mic_volume: Option<f32>,
+    
     pub monitoring_volume: SliderLatch,
     pub mic_volume: SliderLatch,
     pub volume_multiplier: SliderLatch,
