@@ -48,18 +48,7 @@ We provide multiple ways to install PWSP, including stable releases and rolling 
 
 ### 📦 Flatpak (Recommended)
 
-Add our official OSTree repository and install the application:
-
-```bash
-# Add the repository
-flatpak remote-add --if-not-exists pwsp https://arabianq.github.io/pipewire-soundpad/pwsp.flatpakrepo
-
-# Install the Stable version
-flatpak install pwsp ru.arabianq.pwsp//stable
-
-# OR Install the Nightly version (rolling updates)
-flatpak install pwsp ru.arabianq.pwsp//nightly
-```
+[![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/ru.arabianq.pwsp/)
 
 ### 🟠 Debian / Ubuntu (APT Repository)
 
