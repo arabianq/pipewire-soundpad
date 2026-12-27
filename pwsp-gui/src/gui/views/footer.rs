@@ -1,5 +1,5 @@
 use crate::gui::SoundpadGui;
-use egui::{AtomExt, Button, Label, RichText, Slider, Ui, Vec2};
+use egui::{AtomExt, Button, RichText, Slider, Ui, Vec2};
 use egui_material_icons::icons::*;
 use pwsp_lib::types::gui::SliderLatch;
 use rust_i18n::t;
@@ -35,39 +35,54 @@ impl SoundpadGui {
     }
 
     fn draw_monitoring_volume(&mut self, ui: &mut Ui) {
-        let volume = self.audio_player_state.monitoring_volume;
-        let icon = Self::get_volume_icon(volume);
-        ui.add_sized(
-            [ICON_SIZE, FOOTER_ROW_HEIGHT],
-            Label::new(RichText::new(icon).size(ICON_SIZE)),
-        )
-        .on_hover_text(format!(
-            "{}: {:.0}%",
-            t!("gui.monitoring_volume"),
-            volume * 100.0
-        ));
-
-        Self::draw_volume_slider(ui, &mut self.app_state.monitoring_volume, volume);
+        let state = &mut self.app_state;
+        state
+            .monitoring_volume
+            .sync(self.audio_player_state.monitoring_volume);
+        let icon = Self::get_volume_icon(state.monitoring_volume.value);
+        Self::draw_master_volume(
+            ui,
+            &mut state.monitoring_volume,
+            &mut state.last_monitoring_volume,
+            icon,
+            &t!("gui.monitoring_volume"),
+        );
     }
 
     fn draw_mic_volume(&mut self, ui: &mut Ui) {
-        let volume = self.audio_player_state.mic_volume;
-        let icon = if volume <= 0.0 {
+        let state = &mut self.app_state;
+        state.mic_volume.sync(self.audio_player_state.mic_volume);
+        let icon = if state.mic_volume.value <= 0.0 {
             ICON_MIC_OFF.codepoint
         } else {
             ICON_MIC.codepoint
         };
-        ui.add_sized(
-            [ICON_SIZE, FOOTER_ROW_HEIGHT],
-            Label::new(RichText::new(icon).size(ICON_SIZE)),
-        )
-        .on_hover_text(format!("{}: {:.0}%", t!("gui.mic_volume"), volume * 100.0));
-
-        Self::draw_volume_slider(ui, &mut self.app_state.mic_volume, volume);
+        Self::draw_master_volume(
+            ui,
+            &mut state.mic_volume,
+            &mut state.last_mic_volume,
+            icon,
+            &t!("gui.mic_volume"),
+        );
     }
 
-    fn draw_volume_slider(ui: &mut Ui, latch: &mut SliderLatch, daemon_value: f32) {
-        latch.sync(daemon_value);
+    fn draw_master_volume(
+        ui: &mut Ui,
+        latch: &mut SliderLatch,
+        last_volume: &mut Option<f32>,
+        icon: &str,
+        label: &str,
+    ) {
+        let response = ui
+            .add_sized(
+                [ICON_SIZE, FOOTER_ROW_HEIGHT],
+                Button::new(RichText::new(icon).size(ICON_SIZE)).frame(false),
+            )
+            .on_hover_text(format!("{label}: {:.0}%", latch.value * 100.0));
+
+        if response.clicked() {
+            latch.toggle_mute(last_volume);
+        }
 
         // A Slider draws its rail at spacing().slider_width regardless of what add_sized
         // allocates, so both need the same number or the widget overruns its space.

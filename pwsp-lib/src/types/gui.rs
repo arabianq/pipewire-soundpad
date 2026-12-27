@@ -46,6 +46,17 @@ impl SliderLatch {
         }
     }
 
+    /// Queue a mute or restore the last nonzero level, defaulting to unity gain.
+    pub fn toggle_mute(&mut self, last_volume: &mut Option<f32>) {
+        self.value = if self.value > 0.0 {
+            *last_volume = Some(self.value);
+            0.0
+        } else {
+            last_volume.unwrap_or(1.0)
+        };
+        self.dragged = true;
+    }
+
     /// Changes the hovered slider by one step per wheel event and queues the value.
     pub fn handle_scroll(&mut self, response: &Response, range: RangeInclusive<f32>, step: f32) {
         if !response.hovered() {
@@ -95,6 +106,7 @@ impl SliderLatch {
 pub struct TrackUiState {
     pub position: SliderLatch,
     pub volume: SliderLatch,
+    pub last_volume: Option<f32>,
 }
 
 #[derive(Default, Debug)]
@@ -105,6 +117,9 @@ pub struct AppState {
 
     pub show_settings: bool,
     pub force_focus_search: bool,
+
+    pub last_monitoring_volume: Option<f32>,
+    pub last_mic_volume: Option<f32>,
 
     pub monitoring_volume: SliderLatch,
     pub mic_volume: SliderLatch,
@@ -178,6 +193,27 @@ mod tests {
         latch.dragged = true;
         latch.sync(0.2);
         assert_eq!(latch.value, 0.7);
+    }
+
+    #[test]
+    fn toggle_mute_restores_gain_even_before_daemon_catches_up() {
+        let mut latch = SliderLatch::default();
+        let mut last_volume = None;
+        latch.sync(1.5);
+        latch.toggle_mute(&mut last_volume);
+        assert_eq!(latch.take_pending(), Some(0.0));
+
+        latch.sync(1.5);
+        latch.toggle_mute(&mut last_volume);
+        assert_eq!(latch.take_pending(), Some(1.5));
+        assert_eq!(latch.take_pending(), None);
+    }
+
+    #[test]
+    fn unmute_without_history_defaults_to_unity() {
+        let mut latch = SliderLatch::default();
+        latch.toggle_mute(&mut None);
+        assert_eq!(latch.take_pending(), Some(1.0));
     }
 
     #[test]
