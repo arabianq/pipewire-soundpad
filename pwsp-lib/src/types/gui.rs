@@ -95,6 +95,7 @@ impl SliderLatch {
 pub struct TrackUiState {
     pub position: SliderLatch,
     pub volume: SliderLatch,
+    pub last_volume: Option<f32>,
 }
 
 #[derive(Default, Debug)]
@@ -108,7 +109,7 @@ pub struct AppState {
 
     pub last_monitoring_volume: Option<f32>,
     pub last_mic_volume: Option<f32>,
-    
+
     pub monitoring_volume: SliderLatch,
     pub mic_volume: SliderLatch,
     pub volume_multiplier: SliderLatch,

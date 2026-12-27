@@ -126,9 +126,23 @@ impl SoundpadGui {
         default_slider_width: f32,
     ) {
         let volume_icon = Self::get_volume_icon(track.volume);
-        let volume_label = Label::new(RichText::new(volume_icon).size(18.0));
-        ui.add_sized([30.0, 30.0], volume_label)
+        let volume_button_response = ui
+            .add_sized(
+                [30.0, 30.0],
+                Button::new(RichText::new(volume_icon).size(18.0)).frame(false),
+            )
             .on_hover_text(format!("Volume: {:.0}%", track.volume * 100.0));
+
+        if volume_button_response.clicked() {
+            ui_state.volume.value = if track.volume > 0.0 {
+                ui_state.last_volume = Some(track.volume);
+                0.0
+            } else {
+                ui_state.last_volume.unwrap_or(1.0)
+            };
+
+            ui_state.volume.dragged = true;
+        }
 
         let volume_slider = Slider::new(&mut ui_state.volume.value, 0.0..=1.0)
             .show_value(false)
@@ -137,11 +151,13 @@ impl SoundpadGui {
         ui.spacing_mut().slider_width = default_slider_width - 30.0;
         ui.spacing_mut().item_spacing.x = 0.0;
 
-        let response = ui.add_sized([30.0, 30.0], volume_slider);
-        if response.drag_stopped() {
+        let volume_slider_response = ui.add_sized([30.0, 30.0], volume_slider);
+        if volume_slider_response.drag_stopped() {
             ui_state.volume.dragged = true;
         }
-        ui_state.volume.handle_scroll(&response, 0.0..=1.0, 0.01);
+        ui_state
+            .volume
+            .handle_scroll(&volume_slider_response, 0.0..=1.0, 0.01);
     }
 
     fn draw_stop_control(ui: &mut Ui, track: &TrackInfo) -> Option<TrackAction> {
