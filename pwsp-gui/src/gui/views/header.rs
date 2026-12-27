@@ -122,26 +122,19 @@ impl SoundpadGui {
     fn draw_volume_control(
         ui: &mut Ui,
         ui_state: &mut pwsp_lib::types::gui::TrackUiState,
-        track: &TrackInfo,
         default_slider_width: f32,
     ) {
-        let volume_icon = Self::get_volume_icon(track.volume);
+        let volume = ui_state.volume.value;
+        let volume_icon = Self::get_volume_icon(volume);
         let volume_button_response = ui
             .add_sized(
                 [30.0, 30.0],
                 Button::new(RichText::new(volume_icon).size(18.0)).frame(false),
             )
-            .on_hover_text(format!("Volume: {:.0}%", track.volume * 100.0));
+            .on_hover_text(format!("Volume: {:.0}%", volume * 100.0));
 
         if volume_button_response.clicked() {
-            ui_state.volume.value = if track.volume > 0.0 {
-                ui_state.last_volume = Some(track.volume);
-                0.0
-            } else {
-                ui_state.last_volume.unwrap_or(1.0)
-            };
-
-            ui_state.volume.dragged = true;
+            ui_state.volume.toggle_mute(&mut ui_state.last_volume);
         }
 
         let volume_slider = Slider::new(&mut ui_state.volume.value, 0.0..=1.0)
@@ -188,7 +181,7 @@ impl SoundpadGui {
 
             let default_slider_width = ui.spacing().slider_width;
             Self::draw_position_control(ui, ui_state, track, default_slider_width);
-            Self::draw_volume_control(ui, ui_state, track, default_slider_width);
+            Self::draw_volume_control(ui, ui_state, default_slider_width);
 
             if let Some(act) = Self::draw_stop_control(ui, track) {
                 action = Some(act);
