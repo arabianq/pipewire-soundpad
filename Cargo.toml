@@ -19,7 +19,7 @@ description = "PWSP lets you play audio files through your microphone. Has both 
 [workspace.dependencies]
 pwsp-lib = { path = "pwsp-lib" }
 
-tokio = { version = "1.55.0", features = ["full"] }
+tokio = { version = "1.55.1", features = ["full"] }
 async-trait = "0.1.95"
 
 serde = { version = "1.0.230", features = ["derive"] }
