@@ -28,7 +28,7 @@ use std::{
     sync::{Arc, Mutex},
     thread,
 };
-use system_fonts::{FontStyle, FoundFontSource, find_for_locale};
+use system_fonts::{FontQuery, GenericFamily, SystemFonts};
 
 const SUPPORTED_EXTENSIONS: [&str; 13] = [
     "mp3", "wav", "ogg", "flac", "mp4", "m4a", "aac", "mov", "mkv", "mka", "webm", "avi", "opus",
@@ -369,50 +369,47 @@ impl SoundpadGui {
     }
 }
 
-fn add_font(font_name: &str, font_bytes: &[u8], fonts: &mut FontDefinitions) -> Result<()> {
-    let font_data = FontData::from_owned(font_bytes.to_vec()).tweak(FontTweak {
-        scale: 1.0,
-        hinting: Some(true),
-        ..Default::default()
-    });
-
-    fonts
-        .font_data
-        .insert(font_name.to_owned(), font_data.into());
-
-    fonts
-        .families
-        .entry(FontFamily::Proportional)
-        .or_default()
-        .insert(0, font_name.to_owned());
-    fonts
-        .families
-        .entry(FontFamily::Monospace)
-        .or_default()
-        .insert(0, font_name.to_owned());
-
-    Ok(())
-}
-
 fn load_system_fonts(fonts: &mut FontDefinitions) -> Result<()> {
-    let (_, en_sans) = find_for_locale("en", FontStyle::Sans);
-    let (_, en_serif) = find_for_locale("en", FontStyle::Serif);
-    let (_, ja_sans) = find_for_locale("ja", FontStyle::Sans);
-    let (_, ar_sans) = find_for_locale("ar", FontStyle::Sans);
+    let system_fonts = SystemFonts::new()?;
+    let mut seen = HashSet::new();
+    let mut priority = 0;
 
-    let system_fonts = en_sans
-        .into_iter()
-        .chain(en_serif)
-        .chain(ja_sans)
-        .chain(ar_sans);
-
-    for font in system_fonts.rev() {
-        let font_bytes = match &font.source {
-            FoundFontSource::Path(path) => fs::read(path)?,
-            FoundFontSource::Bytes(bytes) => bytes.to_vec(),
+    // The resolver matches a sample character from each target script.
+    for (locale, family, sample) in [
+        ("en", GenericFamily::SansSerif, "A"),
+        ("en", GenericFamily::Serif, "A"),
+        ("ja", GenericFamily::SansSerif, "あ"),
+        ("ar", GenericFamily::SansSerif, "ع"),
+    ] {
+        let query = FontQuery::new().locale(locale).generic(family);
+        let Ok(Some(face)) = system_fonts.match_cluster(sample, &query) else {
+            continue;
+        };
+        if !seen.insert(face.key()) {
+            continue;
+        }
+        let Ok(font) = system_fonts.load(&face) else {
+            continue;
         };
 
-        add_font(&font.key, &font_bytes, fonts)?;
+        let name = format!("system-{priority}-{}", face.family_name);
+        let data = FontData {
+            font: font.bytes.shared(),
+            index: font.face_index,
+            tweak: FontTweak {
+                hinting: Some(true),
+                ..Default::default()
+            },
+        };
+        fonts.font_data.insert(name.clone(), data.into());
+        for family in [FontFamily::Proportional, FontFamily::Monospace] {
+            fonts
+                .families
+                .entry(family)
+                .or_default()
+                .insert(priority, name.clone());
+        }
+        priority += 1;
     }
 
     Ok(())
