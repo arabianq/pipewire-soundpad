@@ -4,35 +4,35 @@ Hash: SHA512
 Origin: arabianq
 Label: PipeWire Soundpad
 Codename: nightly
-Date: Mon, 28 Dec 2026 21:14:35 UTC
+Date: Mon, 28 Dec 2026 21:34:34 UTC
 Architectures: amd64 arm64
 Components: main
 Description: Nightly APT Repository for PWSP
 MD5Sum:
- 1d79a37776f9697381eb9b043ba67582 651 main/binary-amd64/Packages
- 6f527851c6bf3aa0e760d5a4b9a664b1 456 main/binary-amd64/Packages.gz
+ 6084b5ca2015f9f0ca731f972bcf630e 651 main/binary-amd64/Packages
+ fd5ee3ccc89e9a655c09064274457b56 455 main/binary-amd64/Packages.gz
  facbb80485897bc6e0d67e37e5dd38e8 123 main/binary-amd64/Release
- f255b3471b7aca6af1143cfd6e5b2d09 711 main/binary-arm64/Packages
- 3ce89022be714c29229a26a9a848b378 463 main/binary-arm64/Packages.gz
+ 039aa4f0c4ee3635877a99012d1ba2e0 711 main/binary-arm64/Packages
+ 610d4cc8df95de266a342d831d6ce5a7 463 main/binary-arm64/Packages.gz
  7418f9ee7493009aeaa4417f5d11ee62 123 main/binary-arm64/Release
 SHA1:
- 44923d5fe9e8a9e1a53fa5d6c26009a12bbdd415 651 main/binary-amd64/Packages
- 94c73a8ddce75b84a70372598137b2f8ad47bf18 456 main/binary-amd64/Packages.gz
+ 160fc115512e2613ee6ecce0456b838856629e21 651 main/binary-amd64/Packages
+ d01decc5c07d68bbb3a57458ac6e627e6e9bc40e 455 main/binary-amd64/Packages.gz
  66d8024fbaf66bb3aa03e04c8784ffc2d45d5e92 123 main/binary-amd64/Release
- 66dc392330449739aba82a13929d1f74f114ff78 711 main/binary-arm64/Packages
- dc40d00a8d5c6f54b61e59c51241e55f748fd21e 463 main/binary-arm64/Packages.gz
+ 1d54573377b855403f74d2b8616b2db9d668cd43 711 main/binary-arm64/Packages
+ 6068ddc4d92dc79027779502987f95cdedcf006e 463 main/binary-arm64/Packages.gz
  f7984ac62248818b3d8a2c59250042d426414d8c 123 main/binary-arm64/Release
 SHA256:
- 5c542b961e0289c660bca0125677267581ac13c77d2edcebcc1d1029b2f045eb 651 main/binary-amd64/Packages
- 8455dba39809733bbaec1b10b9dafc3e2f5d02ff70b5f8327aba5f89aaa84a12 456 main/binary-amd64/Packages.gz
+ 6c253a50d7915844bfde0d8038e891fc575c96e058c234fea1500094fb0d39cc 651 main/binary-amd64/Packages
+ 5bc63e4b475a1f1da5d0167d80744db5f239f686aca994e3acdb8592e4d99091 455 main/binary-amd64/Packages.gz
  b5a22f248703739051a84b584c2b0ea20a9b69b28e823c5a8b0aca5f33f90bba 123 main/binary-amd64/Release
- 37eb9a0fbd73a8430f0d8320fc76074cc53d9e75b1d255bcf7c941443081d40b 711 main/binary-arm64/Packages
- aaf74ac2894e56c6073e59b0dfad3cb7ef2482f1028ab001ad005cdc0d11ec24 463 main/binary-arm64/Packages.gz
+ 56b8634132ef2c6737c4489ed7207b5cce4da242353b5ce60068b7580c1a7726 711 main/binary-arm64/Packages
+ bd16f86baba2221a8232303babc112f16e06cff566b8e787a0b6d7676ee35101 463 main/binary-arm64/Packages.gz
  a5e6d2298cf4bded7fd380a4bb06d97be39e9ea1a0b42acd5190a44aad619c92 123 main/binary-arm64/Release
 -----BEGIN PGP SIGNATURE-----
 
-iHUEARYKAB0WIQSq48VrHi02dxCM8oCDybDbLI+dFgUCazLROwAKCRCDybDbLI+d
-FmuuAQDMBC21glJv/I4zvZHocECXFTpSOld/mzkXzobLWUROnAD8DL1BhFem4cT7
-V9H4Ufs7mOmVM/peSOVbusuYvDIbfQ4=
-=oiqf
+iHUEARYKAB0WIQSq48VrHi02dxCM8oCDybDbLI+dFgUCazLV6gAKCRCDybDbLI+d
+Fg3IAP9cu0GBFhI1mwb2N05OsBoY4BysxFPi9f9VmELJ/00I1wD+Kj384HzLON/4
+DoDpOmpgA/CwpOg6erbgS0EXx6gcwAw=
+=9dyn
 -----END PGP SIGNATURE-----
