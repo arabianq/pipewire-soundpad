@@ -89,6 +89,7 @@ jobs:
         uses: swatinem/rust-cache@v2
         with:
           prefix-key: "v3-${{ matrix.runner }}"
+          cache-bin: false
 
       - name: Extract all binary names
         id: cargo-meta
