@@ -61,8 +61,8 @@ assets = [
         "644",
     ],
     [
-        "assets/icon.png",
-        "usr/share/icons/hicolor/256x256/apps/pwsp.png",
+        "assets/hicolor/*/apps/pwsp.*",
+        "usr/share/icons/hicolor/",
         "644",
     ],
     [
