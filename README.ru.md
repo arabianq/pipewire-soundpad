@@ -1,4 +1,8 @@
-# PipeWire Soundpad (PWSP) 🎵
+<p align="center">
+  <img src="./pwsp-gui/assets/hicolor/scalable/apps/pwsp.svg" alt="" width="128" height="128">
+</p>
+
+<h1 align="center">PipeWire Soundpad (PWSP)</h1>
 
 <table border="0">
   <tr>
