@@ -52,18 +52,7 @@
 
 ### 📦 Flatpak (Рекомендуется)
 
-Добавьте наш официальный OSTree репозиторий и установите приложение:
-
-```bash
-# Добавьте репозиторий
-flatpak remote-add --if-not-exists pwsp https://arabianq.github.io/pipewire-soundpad/pwsp.flatpakrepo
-
-# Установите стабильную (Stable) версию
-flatpak install pwsp ru.arabianq.pwsp//stable
-
-# ИЛИ установите Nightly версию (самые свежие обновления)
-flatpak install pwsp ru.arabianq.pwsp//nightly
-```
+[![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/ru.arabianq.pwsp/)
 
 ### 🟠 Debian / Ubuntu (APT Репозиторий)
 
