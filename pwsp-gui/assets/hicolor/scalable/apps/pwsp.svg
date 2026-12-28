@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>PipeWire Soundpad</title>
+  <defs>
+    <linearGradient id="top" x2="0" y2="1">
+      <stop stop-color="#ff7829"/>
+      <stop offset="1" stop-color="#ff5410"/>
+    </linearGradient>
+    <linearGradient id="walls" x2="0" y2="1">
+      <stop stop-color="#ff721d"/>
+      <stop offset="1" stop-color="#e94703"/>
+    </linearGradient>
+    <linearGradient id="front" x2="0" y2="1">
+      <stop stop-color="#d43b02"/>
+      <stop offset="1" stop-color="#bb3000"/>
+    </linearGradient>
+  </defs>
+  <g id="keycap">
+    <rect x="8" y="82" width="112" height="34" rx="15" fill="#932800"/>
+    <path fill="url(#walls)" d="M20.5 24Q22.5 14 35 14H93Q105.5 14 107.5 24L119.7 94Q120 95.7 120 97C120 105.3 113.3 112 105 112H23C14.7 112 8 105.3 8 97Q8 95.7 8.3 94Z"/>
+    <path fill="url(#front)" d="M26 86H102L116.25 106.92A15 15 0 0 1 105 112H23A15 15 0 0 1 11.75 106.92Z"/>
+    <rect x="20" y="13" width="88" height="81" rx="15" fill="#ff9850"/>
+    <rect x="20" y="14" width="88" height="80" rx="15" fill="url(#top)"/>
+  </g>
+  <path id="waveform" fill="none" stroke="#fff9eb" stroke-width="8" stroke-linecap="round"
+        d="M38 49V59 M51 40V68 M64 30V78 M77 40V68 M90 49V59"/>
+</svg>
