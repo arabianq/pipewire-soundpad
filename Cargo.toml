@@ -55,7 +55,7 @@ rodio = { git = "https://github.com/RustAudio/rodio.git", rev = "685e05765c2aff8
 ] }
 pipewire = "0.10.1"
 
-egui = { version = "0.38.0", default-features = false, features = [
+egui = { version = "0.38.1", default-features = false, features = [
     "default_fonts",
     "rayon",
 ] }
