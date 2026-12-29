@@ -41,7 +41,7 @@
 - **Modular Architecture:** Consists of a background `daemon`, a command-line interface (`cli`), and a graphical user interface (`gui`).
 - **Modern GUI:** Built with `egui`, supporting both Wayland and X11 seamlessly.
 - **Localized:** Ships in 9 languages, following your system locale or one you pick yourself in the settings.
-- **Global Hotkeys:** Powered by `evdev`, allowing you to play sounds from anywhere.
+- **Global Hotkeys:** Powered by the XDG Desktop Portal (`GlobalShortcuts`) with automatic fallback to `evdev`, allowing you to play sounds from anywhere.
 - **Broad Audio Support:** Powered by `rodio` and `symphonia` to support a wide range of audio formats, including Opus.
 
 ---
@@ -160,13 +160,15 @@ Run `pwsp-cli <group> --help` for the full list.
 
 ### 🔑 Enabling Global Hotkeys
 
-Hotkeys are read straight from the kernel via `evdev`, which means the daemon needs access to `/dev/input/event*`. On most distributions that means adding yourself to the `input` group:
+By default (`Auto` mode), `pwsp-daemon` uses the standard **XDG Desktop Portal** (`org.freedesktop.portal.GlobalShortcuts`), which works out of the box on KDE Plasma, GNOME, Hyprland, and in Flatpak without extra permissions.
+
+On environments where the GlobalShortcuts portal is unavailable (such as Sway, Niri, or X11), the daemon automatically falls back to `evdev`, which reads `/dev/input/event*` directly. To use the `evdev` backend, add your user to the `input` group:
 
 ```bash
 sudo usermod -aG input $USER
 ```
 
-Log out and back in for it to take effect. Without this, everything else works — only the global hotkeys stay silent.
+Log out and back in for it to take effect. You can switch between `Auto`, `XDG Desktop Portal`, `evdev`, and `Disabled` in GUI Settings.
 
 ### 📦 A Note for Flatpak Users
 
