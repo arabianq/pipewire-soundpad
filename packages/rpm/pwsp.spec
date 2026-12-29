@@ -13,7 +13,7 @@
 
 
 Name:            pwsp
-Version:         1.19.0
+Version:         1.20.0
 Release:         %autorelease
 Summary:         Lets you play audio files through your microphone
 
