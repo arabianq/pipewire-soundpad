@@ -65,7 +65,7 @@ install -Dm755 target/release/pwsp-cli %{buildroot}%{_bindir}/pwsp-cli
 install -Dm755 target/release/pwsp-daemon %{buildroot}%{_bindir}/pwsp-daemon
 install -Dm755 target/release/pwsp-gui %{buildroot}%{_bindir}/pwsp-gui
 
-install -Dm644 pwsp-gui/assets/pwsp-gui.desktop %{buildroot}%{_datadir}/applications/pwsp.desktop
+install -Dm644 pwsp-gui/assets/pwsp-gui.desktop %{buildroot}%{_datadir}/applications/ru.arabianq.pwsp.desktop
 install -d %{buildroot}%{_datadir}/icons
 cp -R pwsp-gui/assets/hicolor %{buildroot}%{_datadir}/icons/
 
@@ -86,7 +86,7 @@ install -Dm644 pwsp-daemon/assets/pwsp-daemon.service %{buildroot}/usr/lib/syste
 %{_bindir}/pwsp-cli
 %{_bindir}/pwsp-daemon
 %{_bindir}/pwsp-gui
-%{_datadir}/applications/pwsp.desktop
+%{_datadir}/applications/ru.arabianq.pwsp.desktop
 %{_datadir}/icons/hicolor/*/apps/pwsp.png
 %{_datadir}/icons/hicolor/scalable/apps/pwsp.svg
 /usr/lib/systemd/user/pwsp-daemon.service

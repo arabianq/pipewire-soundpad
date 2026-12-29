@@ -57,7 +57,7 @@ assets = [
     ],
     [
         "assets/pwsp-gui.desktop",
-        "usr/share/applications/pwsp.desktop",
+        "usr/share/applications/ru.arabianq.pwsp.desktop",
         "644",
     ],
     [
