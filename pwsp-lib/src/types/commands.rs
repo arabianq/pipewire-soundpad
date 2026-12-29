@@ -7,6 +7,7 @@ use crate::{
     utils::{
         commands::parse_command,
         daemon::{get_audio_player, with_daemon_config},
+        global_hotkeys,
         pipewire::{get_all_devices, get_device},
     },
 };
@@ -117,6 +118,12 @@ pub struct GetDaemonVersionCommand {}
 pub struct GetFullStateCommand {}
 
 pub struct GetHotkeysCommand {}
+
+pub struct GetHotkeyBackendCommand {}
+
+pub struct ConfigureHotkeysCommand {
+    pub parent_window: Option<String>,
+}
 
 pub struct SetHotkeyCommand {
     pub slot: Option<String>,
@@ -690,6 +697,8 @@ impl Executable for GetFullStateCommand {
             current_output: audio_player.output_device_name.clone().unwrap_or_default(),
             all_outputs,
             daemon_version: env!("CARGO_PKG_VERSION").into(),
+            active_hotkey_backend: global_hotkeys::active_backend(),
+            portal_triggers: global_hotkeys::portal_triggers(),
         };
 
         match serde_json::to_string(&full_state) {
@@ -708,6 +717,26 @@ impl Executable for GetHotkeysCommand {
                 Err(err) => Response::new(false, format!("Failed to serialize hotkeys: {}", err)),
             },
             Err(err) => Response::new(false, format!("Failed to load hotkeys: {}", err)),
+        }
+    }
+}
+
+#[async_trait]
+impl Executable for GetHotkeyBackendCommand {
+    async fn execute(&self) -> Response {
+        match serde_json::to_string(&global_hotkeys::active_backend()) {
+            Ok(json) => Response::new(true, json),
+            Err(err) => Response::new(false, format!("Failed to serialize hotkey backend: {}", err)),
+        }
+    }
+}
+
+#[async_trait]
+impl Executable for ConfigureHotkeysCommand {
+    async fn execute(&self) -> Response {
+        match global_hotkeys::configure_shortcuts(self.parent_window.clone()).await {
+            Ok(()) => Response::new(true, "Opened system shortcut configuration"),
+            Err(err) => Response::new(false, err),
         }
     }
 }
@@ -736,7 +765,10 @@ impl Executable for SetHotkeyCommand {
         );
 
         match config.save() {
-            Ok(_) => Response::new(true, format!("Hotkey slot '{}' set", slot)),
+            Ok(_) => {
+                global_hotkeys::notify_shortcuts_changed();
+                Response::new(true, format!("Hotkey slot '{}' set", slot))
+            }
             Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
         }
     }
@@ -760,7 +792,10 @@ impl Executable for SetHotkeyActionCommand {
         config.set_slot(slot.clone(), action.clone());
 
         match config.save() {
-            Ok(_) => Response::new(true, format!("Hotkey slot '{}' set", slot)),
+            Ok(_) => {
+                global_hotkeys::notify_shortcuts_changed();
+                Response::new(true, format!("Hotkey slot '{}' set", slot))
+            }
             Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
         }
     }
@@ -786,10 +821,13 @@ impl Executable for SetHotkeyKeyCommand {
         }
 
         match config.save() {
-            Ok(_) => Response::new(
-                true,
-                format!("Key chord for slot '{}' set to '{}'", slot, key_chord),
-            ),
+            Ok(_) => {
+                global_hotkeys::notify_shortcuts_changed();
+                Response::new(
+                    true,
+                    format!("Key chord for slot '{}' set to '{}'", slot, key_chord),
+                )
+            }
             Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
         }
     }
@@ -823,13 +861,16 @@ impl Executable for SetHotkeyActionAndKeyCommand {
         }
 
         match config.save() {
-            Ok(_) => Response::new(
-                true,
-                format!(
-                    "Hotkey slot '{}' set with action and key chord '{}'",
-                    slot, key_chord
-                ),
-            ),
+            Ok(_) => {
+                global_hotkeys::notify_shortcuts_changed();
+                Response::new(
+                    true,
+                    format!(
+                        "Hotkey slot '{}' set with action and key chord '{}'",
+                        slot, key_chord
+                    ),
+                )
+            }
             Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
         }
     }
@@ -875,7 +916,10 @@ impl Executable for ClearHotkeyCommand {
 
         if config.remove_slot(slot) {
             match config.save() {
-                Ok(_) => Response::new(true, format!("Hotkey slot '{}' cleared", slot)),
+                Ok(_) => {
+                    global_hotkeys::notify_shortcuts_changed();
+                    Response::new(true, format!("Hotkey slot '{}' cleared", slot))
+                }
                 Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
             }
         } else {
@@ -901,7 +945,10 @@ impl Executable for ClearHotkeyKeyCommand {
         }
 
         match config.save() {
-            Ok(_) => Response::new(true, format!("Key chord for slot '{}' cleared", slot)),
+            Ok(_) => {
+                global_hotkeys::notify_shortcuts_changed();
+                Response::new(true, format!("Key chord for slot '{}' cleared", slot))
+            }
             Err(err) => Response::new(false, format!("Failed to save hotkeys: {}", err)),
         }
     }
@@ -932,9 +979,15 @@ impl Executable for SaveDaemonConfigCommand {
 #[async_trait]
 impl Executable for UpdateDaemonConfigCommand {
     async fn execute(&self) -> Response {
-        with_daemon_config(|c| {
+        let backend_changed = with_daemon_config(|c| {
+            let changed = c.hotkey_backend != self.new_config.hotkey_backend;
             c.clone_from(&self.new_config);
+            changed
         });
+
+        if backend_changed {
+            global_hotkeys::notify_backend_changed(self.new_config.hotkey_backend);
+        }
 
         Response::new(true, "Daemon config updated successfully")
     }

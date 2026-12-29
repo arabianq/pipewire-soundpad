@@ -242,6 +242,18 @@ impl Request {
         Request::new("get_hotkeys", vec![])
     }
 
+    pub fn get_hotkey_backend() -> Self {
+        Request::new("get_hotkey_backend", vec![])
+    }
+
+    pub fn configure_hotkeys(parent_window: Option<&str>) -> Self {
+        let mut args = vec![];
+        if let Some(parent_window) = parent_window {
+            args.push(("parent_window", parent_window));
+        }
+        Request::new("configure_hotkeys", args)
+    }
+
     pub fn set_hotkey(slot: &str, file_path: &str, volume: Option<f32>) -> Self {
         let mut args = vec![
             ("slot".to_string(), slot.to_string()),

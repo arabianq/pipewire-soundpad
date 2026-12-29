@@ -122,6 +122,11 @@ pub fn parse_command(request: &Request) -> Option<Box<dyn Executable + Send>> {
         "get_daemon_version" => Some(Box::new(GetDaemonVersionCommand {})),
         "get_full_state" => Some(Box::new(GetFullStateCommand {})),
         "get_hotkeys" => Some(Box::new(GetHotkeysCommand {})),
+        "get_hotkey_backend" => Some(Box::new(GetHotkeyBackendCommand {})),
+        "configure_hotkeys" => {
+            let parent_window = request.args.get("parent_window").cloned();
+            Some(Box::new(ConfigureHotkeysCommand { parent_window }))
+        }
         "set_hotkey" => {
             let slot = request.args.get("slot").cloned();
             let file_path = request
