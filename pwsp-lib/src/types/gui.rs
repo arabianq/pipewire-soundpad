@@ -1,6 +1,7 @@
 use crate::types::{
     audio_player::{PlayerState, TrackInfo},
     config::{ActiveHotkeyBackend, HotkeyBackend, HotkeyConfig},
+    socket::Request,
 };
 
 use egui::{Event, Id, Response};
@@ -148,6 +149,7 @@ pub struct AppState {
 
     pub assigning_hotkey_slot: Option<String>,
     pub assigning_hotkey_for_file: Option<PathBuf>,
+    pub assigning_hotkey_action: Option<(String, Request)>,
 
     pub hotkey_backend_setting: Option<HotkeyBackend>,
 }

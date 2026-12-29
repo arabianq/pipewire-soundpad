@@ -84,11 +84,7 @@ impl SoundpadGui {
                     }
 
                     if let Some((slot_name, req)) = selected_cmd {
-                        make_request_async(Request::set_hotkey_action(slot_name, &req));
-                        self.app_state
-                            .hotkey_config
-                            .set_slot(slot_name.to_string(), req);
-                        self.app_state.assigning_hotkey_slot = Some(slot_name.to_string());
+                        self.app_state.assigning_hotkey_action = Some((slot_name.to_string(), req));
                         self.app_state.hotkey_capture_active = true;
                         ui.close();
                     }

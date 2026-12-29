@@ -110,6 +110,7 @@ impl SoundpadGui {
                 self.app_state.hotkey_capture_active = false;
                 self.app_state.assigning_hotkey_slot = None;
                 self.app_state.assigning_hotkey_for_file = None;
+                self.app_state.assigning_hotkey_action = None;
                 return;
             }
 
@@ -136,6 +137,18 @@ impl SoundpadGui {
                     self.app_state
                         .hotkey_config
                         .set_key_chord(&slot, Some(chord));
+                } else if let Some((slot_name, action)) =
+                    self.app_state.assigning_hotkey_action.take()
+                {
+                    make_request_async(Request::set_hotkey_action_and_key(
+                        &slot_name, &action, &chord,
+                    ));
+                    self.app_state
+                        .hotkey_config
+                        .set_slot(slot_name.clone(), action);
+                    self.app_state
+                        .hotkey_config
+                        .set_key_chord(&slot_name, Some(chord));
                 } else if let Some(file_path) = self.app_state.assigning_hotkey_for_file.take() {
                     // Auto-create a slot from the file name
                     let slot_name = file_path
@@ -159,6 +172,7 @@ impl SoundpadGui {
                 self.app_state.hotkey_capture_active = false;
                 self.app_state.assigning_hotkey_slot = None;
                 self.app_state.assigning_hotkey_for_file = None;
+                self.app_state.assigning_hotkey_action = None;
             }
             return;
         }
