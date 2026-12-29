@@ -1,6 +1,6 @@
 use crate::gui::SoundpadGui;
 use egui::{Context, Id, Key, Modifiers};
-use pwsp_lib::types::socket::Request;
+use pwsp_lib::types::{config::ActiveHotkeyBackend, socket::Request};
 use pwsp_lib::utils::gui::make_request_async;
 
 /// Convert an egui Key + Modifiers to a normalized chord string like "Ctrl+Shift+A".
@@ -196,23 +196,26 @@ impl SoundpadGui {
                 });
             }
 
-            // Check for hotkey chord triggers
-            let slots_to_play: Vec<String> = ctx.input(|i| {
-                let mut result = vec![];
-                for slot in &self.app_state.hotkey_config.slots {
-                    if let Some(chord) = &slot.key_chord
-                        && let Some((mods, key)) = parse_chord(chord)
-                        && i.modifiers == mods
-                        && i.key_pressed(key)
-                    {
-                        result.push(slot.slot.clone());
+            // Check for hotkey chord triggers only when no global hotkey backend is active,
+            // to avoid triggering the same slot twice while the window is focused.
+            if self.audio_player_state.active_hotkey_backend == ActiveHotkeyBackend::None {
+                let slots_to_play: Vec<String> = ctx.input(|i| {
+                    let mut result = vec![];
+                    for slot in &self.app_state.hotkey_config.slots {
+                        if let Some(chord) = &slot.key_chord
+                            && let Some((mods, key)) = parse_chord(chord)
+                            && i.modifiers == mods
+                            && i.key_pressed(key)
+                        {
+                            result.push(slot.slot.clone());
+                        }
                     }
-                }
-                result
-            });
+                    result
+                });
 
-            for slot in slots_to_play {
-                self.play_hotkey_slot(&slot);
+                for slot in slots_to_play {
+                    self.play_hotkey_slot(&slot);
+                }
             }
         }
         // });

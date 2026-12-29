@@ -1,7 +1,10 @@
 use crate::{gui::SoundpadGui, locale};
 use egui::{Align, Button, Color32, ComboBox, Layout, RichText, Slider, Ui};
 use egui_material_icons::icons::ICON_ARROW_BACK;
-use pwsp_lib::types::config::PreferredTheme;
+use pwsp_lib::{
+    types::config::{ActiveHotkeyBackend, HotkeyBackend, PreferredTheme},
+    utils::gui::{get_daemon_config, update_daemon_config},
+};
 use rust_i18n::t;
 
 impl SoundpadGui {
@@ -65,6 +68,7 @@ impl SoundpadGui {
             self.draw_mic_selection(ui);
             self.draw_output_selection(ui);
             self.draw_language_selection(ui);
+            self.draw_hotkey_backend_selection(ui);
 
             let mut selected_theme = self.config.preferred_theme.clone();
             ComboBox::from_label(t!("gui.settings.theme.label"))
@@ -224,6 +228,63 @@ impl SoundpadGui {
             self.config.forced_lang = selected;
             self.config.save_to_file().ok();
             locale::apply(&self.config);
+        }
+    }
+
+    fn draw_hotkey_backend_selection(&mut self, ui: &mut Ui) {
+        let current = *self
+            .app_state
+            .hotkey_backend_setting
+            .get_or_insert_with(|| {
+                get_daemon_config()
+                    .map(|c| c.hotkey_backend)
+                    .unwrap_or_default()
+            });
+
+        let mut selected = current;
+        let label_for = |backend: HotkeyBackend| match backend {
+            HotkeyBackend::Auto => t!("gui.settings.hotkey_backend.auto"),
+            HotkeyBackend::Portal => t!("gui.settings.hotkey_backend.portal"),
+            HotkeyBackend::Evdev => t!("gui.settings.hotkey_backend.evdev"),
+            HotkeyBackend::Disabled => t!("gui.settings.hotkey_backend.disabled"),
+        };
+
+        let active_name = match self.audio_player_state.active_hotkey_backend {
+            ActiveHotkeyBackend::Portal => t!("gui.settings.hotkey_backend.portal"),
+            ActiveHotkeyBackend::Evdev => t!("gui.settings.hotkey_backend.evdev"),
+            ActiveHotkeyBackend::None => t!("gui.settings.hotkey_backend.disabled"),
+        };
+
+        ui.horizontal(|ui| {
+            ComboBox::from_label(t!("gui.settings.hotkey_backend.label"))
+                .selected_text(label_for(current))
+                .show_ui(ui, |ui| {
+                    for option in [
+                        HotkeyBackend::Auto,
+                        HotkeyBackend::Portal,
+                        HotkeyBackend::Evdev,
+                        HotkeyBackend::Disabled,
+                    ] {
+                        ui.selectable_value(&mut selected, option, label_for(option));
+                    }
+                });
+
+            ui.label(
+                RichText::new(t!(
+                    "gui.settings.hotkey_backend.active",
+                    backend = active_name
+                ))
+                .color(Color32::GRAY)
+                .small(),
+            );
+        });
+
+        if selected != current {
+            self.app_state.hotkey_backend_setting = Some(selected);
+            if let Ok(mut daemon_config) = get_daemon_config() {
+                daemon_config.hotkey_backend = selected;
+                update_daemon_config(&daemon_config).ok();
+            }
         }
     }
 }

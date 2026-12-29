@@ -2,7 +2,7 @@ use crate::gui::SoundpadGui;
 use egui::{Button, Color32, Label, RichText, TextEdit, Ui};
 use egui_extras::{Column, TableBuilder};
 use egui_material_icons::icons::*;
-use pwsp_lib::types::socket::Request;
+use pwsp_lib::types::{config::ActiveHotkeyBackend, socket::Request};
 use pwsp_lib::utils::gui::make_request_async;
 use rust_i18n::t;
 use std::path::Path;
@@ -94,6 +94,20 @@ impl SoundpadGui {
                     }
                 },
             );
+
+            if self.audio_player_state.active_hotkey_backend == ActiveHotkeyBackend::Portal {
+                ui.add_space(5.0);
+                if ui
+                    .button(format!(
+                        "{} {}",
+                        ICON_SETTINGS.codepoint,
+                        t!("gui.hotkeys.configure_in_system")
+                    ))
+                    .clicked()
+                {
+                    make_request_async(Request::configure_hotkeys(None));
+                }
+            }
 
             ui.add_space(10.0);
 
@@ -228,10 +242,27 @@ impl SoundpadGui {
 
                         // Column 3: Key Chord
                         row.col(|ui| {
-                            let chord_text = slot.key_chord.as_deref().unwrap_or("(none)");
+                            let is_portal = self.audio_player_state.active_hotkey_backend
+                                == ActiveHotkeyBackend::Portal;
+                            let portal_trigger = if is_portal {
+                                self.audio_player_state
+                                    .portal_triggers
+                                    .get(&slot.slot)
+                                    .filter(|s| !s.is_empty())
+                                    .map(|s| s.as_str())
+                            } else {
+                                None
+                            };
+                            let (chord_text, is_bound) = if let Some(trigger) = portal_trigger {
+                                (trigger, true)
+                            } else if let Some(chord) = slot.key_chord.as_deref() {
+                                (chord, !is_portal)
+                            } else {
+                                ("(none)", false)
+                            };
                             ui.add(
                                 Label::new(RichText::new(chord_text).monospace().color(
-                                    if slot.key_chord.is_some() {
+                                    if is_bound {
                                         Color32::from_rgb(100, 200, 100)
                                     } else {
                                         Color32::GRAY
