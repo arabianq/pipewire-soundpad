@@ -128,10 +128,7 @@ async fn register_host_app_if_needed() {
     }
 }
 
-async fn has_unbound_slots(
-    portal: &GlobalShortcuts,
-    session: &Session<GlobalShortcuts>,
-) -> bool {
+async fn has_unbound_slots(portal: &GlobalShortcuts, session: &Session<GlobalShortcuts>) -> bool {
     let Ok(config) = HotkeyConfig::load() else {
         return false;
     };
