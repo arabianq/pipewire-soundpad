@@ -1,0 +1,324 @@
+use crate::{types::config::HotkeyConfig, utils::commands::parse_command};
+use ashpd::{
+    AppID, WindowIdentifier,
+    desktop::{
+        CreateSessionOptions, Session,
+        global_shortcuts::{
+            BindShortcutsOptions, ConfigureShortcutsOptions, GlobalShortcuts, ListShortcutsOptions,
+            NewShortcut, Shortcut,
+        },
+    },
+};
+use futures_util::StreamExt;
+use std::{
+    collections::{HashMap, HashSet},
+    path::Path,
+    str::FromStr,
+};
+use tokio::{
+    sync::{mpsc, oneshot},
+    task::JoinHandle,
+};
+
+const APP_ID: &str = "ru.arabianq.pwsp";
+
+pub enum PortalCommand {
+    Sync,
+    Configure {
+        parent_window: Option<String>,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+}
+
+pub struct PortalHandle {
+    pub cmd_tx: mpsc::UnboundedSender<PortalCommand>,
+    pub task: JoinHandle<()>,
+}
+
+/// Convert a PWSP chord string (e.g. `"Ctrl+Alt+Shift+Super+A"`, `"Ctrl+F1"`)
+/// into the XDG Shortcuts Specification format (`"CTRL+ALT+SHIFT+LOGO+a"`, `"CTRL+F1"`).
+pub fn chord_to_xdg_trigger(chord: &str) -> Option<String> {
+    let parts: Vec<&str> = chord.split('+').collect();
+    if parts.len() < 2 {
+        return None;
+    }
+
+    let mut xdg_parts = Vec::with_capacity(parts.len());
+    for &modifier in &parts[..parts.len() - 1] {
+        let mapped = match modifier {
+            "Ctrl" => "CTRL",
+            "Alt" => "ALT",
+            "Shift" => "SHIFT",
+            "Super" => "LOGO",
+            _ => return None,
+        };
+        xdg_parts.push(mapped.to_string());
+    }
+
+    let key = parts[parts.len() - 1];
+    let xdg_key = if key.len() == 1 && key.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+    {
+        key.to_ascii_lowercase()
+    } else if key.starts_with('F')
+        && key.len() > 1
+        && key[1..].chars().all(|c| c.is_ascii_digit())
+    {
+        key.to_string()
+    } else {
+        return None;
+    };
+
+    xdg_parts.push(xdg_key);
+    Some(xdg_parts.join("+"))
+}
+
+fn parse_window_identifier(raw: Option<&str>) -> Option<WindowIdentifier> {
+    let raw = raw?.trim();
+    if let Some(handle) = raw.strip_prefix("wayland:") {
+        if !handle.is_empty() {
+            return Some(WindowIdentifier::from_xdg_foreign_exported(
+                handle.to_string(),
+            ));
+        }
+    } else if let Some(xid_hex) = raw.strip_prefix("x11:") {
+        if let Ok(xid) = std::os::raw::c_ulong::from_str_radix(xid_hex.trim_start_matches("0x"), 16)
+        {
+            return Some(WindowIdentifier::from_xid(xid));
+        }
+    }
+    None
+}
+
+fn build_new_shortcuts(config: &HotkeyConfig) -> Vec<NewShortcut> {
+    config
+        .slots
+        .iter()
+        .map(|slot| {
+            let mut shortcut = NewShortcut::new(&slot.slot, slot.description());
+            if let Some(chord) = &slot.key_chord
+                && let Some(trigger) = chord_to_xdg_trigger(chord)
+            {
+                shortcut = shortcut.preferred_trigger(trigger.as_str());
+            }
+            shortcut
+        })
+        .collect()
+}
+
+fn shortcuts_to_trigger_map(shortcuts: &[Shortcut]) -> HashMap<String, String> {
+    shortcuts
+        .iter()
+        .map(|s| (s.id().to_string(), s.trigger_description().to_string()))
+        .collect()
+}
+
+async fn register_host_app_if_needed() {
+    if Path::new("/.flatpak-info").exists() {
+        return;
+    }
+
+    if let Ok(app_id) = AppID::from_str(APP_ID)
+        && let Err(err) = ashpd::register_host_app(app_id).await
+    {
+        eprintln!(
+            "Global hotkeys (portal): failed to register host app_id '{}': {}",
+            APP_ID, err
+        );
+    }
+}
+
+async fn bind_config_shortcuts(
+    portal: &GlobalShortcuts,
+    session: &Session<GlobalShortcuts>,
+    config: &HotkeyConfig,
+    identifier: Option<&WindowIdentifier>,
+) -> Result<Vec<Shortcut>, String> {
+    let shortcuts = build_new_shortcuts(config);
+    let response = portal
+        .bind_shortcuts(session, &shortcuts, identifier, BindShortcutsOptions::default())
+        .await
+        .map_err(|e| format!("BindShortcuts failed: {e}"))?
+        .response()
+        .map_err(|e| format!("BindShortcuts response error: {e}"))?;
+
+    Ok(response.shortcuts().to_vec())
+}
+
+pub async fn start(
+    on_triggers_updated: impl Fn(HashMap<String, String>) + Send + Sync + 'static,
+) -> Result<PortalHandle, String> {
+    register_host_app_if_needed().await;
+
+    let portal = GlobalShortcuts::new()
+        .await
+        .map_err(|e| format!("GlobalShortcuts portal unavailable: {e}"))?;
+
+    let session = portal
+        .create_session(CreateSessionOptions::default())
+        .await
+        .map_err(|e| format!("CreateSession failed: {e}"))?;
+
+    let listed = portal
+        .list_shortcuts(&session, ListShortcutsOptions::default())
+        .await
+        .map_err(|e| format!("ListShortcuts failed: {e}"))?
+        .response()
+        .map_err(|e| format!("ListShortcuts response error: {e}"))?;
+
+    let listed_shortcuts = listed.shortcuts();
+    on_triggers_updated(shortcuts_to_trigger_map(listed_shortcuts));
+
+    // Only call BindShortcuts on startup when local slots are missing from the portal session,
+    // so we don't pop up an unwanted configuration dialog on every login.
+    if let Ok(config) = HotkeyConfig::load()
+        && !config.slots.is_empty()
+    {
+        let bound_ids: HashSet<&str> = listed_shortcuts.iter().map(|s| s.id()).collect();
+        let has_unbound = config
+            .slots
+            .iter()
+            .any(|slot| !bound_ids.contains(slot.slot.as_str()));
+
+        if has_unbound {
+            match bind_config_shortcuts(&portal, &session, &config, None).await {
+                Ok(bound) => on_triggers_updated(shortcuts_to_trigger_map(&bound)),
+                Err(err) => {
+                    eprintln!("Global hotkeys (portal): initial bind failed: {err}");
+                }
+            }
+        }
+    }
+
+    let mut activated_stream = portal
+        .receive_activated()
+        .await
+        .map_err(|e| format!("receive_activated failed: {e}"))?;
+    let mut changed_stream = portal
+        .receive_shortcuts_changed()
+        .await
+        .map_err(|e| format!("receive_shortcuts_changed failed: {e}"))?;
+
+    let (cmd_tx, mut cmd_rx) = mpsc::unbounded_channel::<PortalCommand>();
+
+    println!(
+        "Global hotkeys (portal): connected (v{})",
+        portal.version()
+    );
+
+    let task = tokio::spawn(async move {
+        let mut closed_stream = match session.receive_closed().await {
+            Ok(stream) => Some(stream),
+            Err(err) => {
+                eprintln!("Global hotkeys (portal): receive_closed failed: {err}");
+                None
+            }
+        };
+
+        loop {
+            tokio::select! {
+                Some(activated) = activated_stream.next() => {
+                    let slot_id = activated.shortcut_id().to_string();
+                    if let Ok(config) = HotkeyConfig::load()
+                        && let Some(slot) = config.find_slot(&slot_id)
+                        && let Some(cmd) = parse_command(&slot.action)
+                    {
+                        cmd.execute().await;
+                    }
+                }
+                Some(changed) = changed_stream.next() => {
+                    on_triggers_updated(shortcuts_to_trigger_map(changed.shortcuts()));
+                }
+                Some(_) = async {
+                    match closed_stream.as_mut() {
+                        Some(stream) => stream.next().await,
+                        None => std::future::pending().await,
+                    }
+                } => {
+                    eprintln!("Global hotkeys (portal): session was closed by desktop portal");
+                    break;
+                }
+                Some(cmd) = cmd_rx.recv() => {
+                    match cmd {
+                        PortalCommand::Sync => {
+                            if let Ok(config) = HotkeyConfig::load() {
+                                match bind_config_shortcuts(&portal, &session, &config, None).await {
+                                    Ok(bound) => on_triggers_updated(shortcuts_to_trigger_map(&bound)),
+                                    Err(err) => {
+                                        eprintln!("Global hotkeys (portal): sync failed: {err}");
+                                    }
+                                }
+                            }
+                        }
+                        PortalCommand::Configure { parent_window, reply } => {
+                            let identifier = parse_window_identifier(parent_window.as_deref());
+                            let result = if portal.version() >= 2 {
+                                portal
+                                    .configure_shortcuts(
+                                        &session,
+                                        identifier.as_ref(),
+                                        ConfigureShortcutsOptions::default(),
+                                    )
+                                    .await
+                                    .map_err(|e| format!("ConfigureShortcuts failed: {e}"))
+                            } else {
+                                match HotkeyConfig::load() {
+                                    Ok(config) => {
+                                        match bind_config_shortcuts(
+                                            &portal,
+                                            &session,
+                                            &config,
+                                            identifier.as_ref(),
+                                        )
+                                        .await
+                                        {
+                                            Ok(bound) => {
+                                                on_triggers_updated(shortcuts_to_trigger_map(&bound));
+                                                Ok(())
+                                            }
+                                            Err(err) => Err(err),
+                                        }
+                                    }
+                                    Err(err) => Err(format!("Failed to load hotkeys: {err}")),
+                                }
+                            };
+                            let _ = reply.send(result);
+                        }
+                    }
+                }
+                else => {
+                    eprintln!("Global hotkeys (portal): event stream ended");
+                    break;
+                }
+            }
+        }
+
+        let _ = session.close().await;
+    });
+
+    Ok(PortalHandle { cmd_tx, task })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_chord_to_xdg_trigger() {
+        assert_eq!(chord_to_xdg_trigger("Ctrl+A"), Some("CTRL+a".to_string()));
+        assert_eq!(
+            chord_to_xdg_trigger("Ctrl+Alt+Shift+Super+Z"),
+            Some("CTRL+ALT+SHIFT+LOGO+z".to_string())
+        );
+        assert_eq!(chord_to_xdg_trigger("Alt+1"), Some("ALT+1".to_string()));
+        assert_eq!(
+            chord_to_xdg_trigger("Ctrl+Shift+F12"),
+            Some("CTRL+SHIFT+F12".to_string())
+        );
+
+        assert_eq!(chord_to_xdg_trigger("A"), None);
+        assert_eq!(chord_to_xdg_trigger(""), None);
+        assert_eq!(chord_to_xdg_trigger("Ctrl+"), None);
+        assert_eq!(chord_to_xdg_trigger("Meta+A"), None);
+        assert_eq!(chord_to_xdg_trigger("Ctrl+Enter"), None);
+    }
+}

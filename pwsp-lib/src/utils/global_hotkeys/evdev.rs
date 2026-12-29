@@ -1,5 +1,6 @@
 use crate::{types::config::HotkeyConfig, utils::commands::parse_command};
 use evdev::{Device, EventStream, EventSummary, KeyCode};
+use tokio::task::JoinHandle;
 
 struct ModifierState {
     ctrl: bool,
@@ -162,42 +163,51 @@ async fn handle_device_events(mut stream: EventStream) {
                 }
             }
             Err(e) => {
-                eprintln!("Global hotkeys: device read error: {e}");
+                eprintln!("Global hotkeys (evdev): device read error: {e}");
                 break;
             }
         }
     }
 }
 
-pub async fn start_global_hotkey_listener() {
+pub fn start() -> Result<Vec<JoinHandle<()>>, String> {
     let keyboards: Vec<_> = evdev::enumerate()
         .filter(|(_, dev)| is_keyboard(dev))
         .collect();
 
     if keyboards.is_empty() {
-        eprintln!(
-            "Global hotkeys: no keyboard devices found. \
-             Make sure your user is in the 'input' group."
+        return Err(
+            "no keyboard devices found (make sure your user is in the 'input' group)".to_string(),
         );
-        return;
     }
 
     println!(
-        "Global hotkeys: found {} keyboard device(s)",
+        "Global hotkeys (evdev): found {} keyboard device(s)",
         keyboards.len()
     );
 
+    let mut handles = Vec::new();
     for (path, device) in keyboards {
         match device.into_event_stream() {
             Ok(stream) => {
-                println!("Global hotkeys: listening on {}", path.display());
-                tokio::spawn(handle_device_events(stream));
+                println!("Global hotkeys (evdev): listening on {}", path.display());
+                handles.push(tokio::spawn(handle_device_events(stream)));
             }
             Err(e) => {
-                eprintln!("Global hotkeys: failed to open {}: {}", path.display(), e);
+                eprintln!(
+                    "Global hotkeys (evdev): failed to open {}: {}",
+                    path.display(),
+                    e
+                );
             }
         }
     }
+
+    if handles.is_empty() {
+        return Err("failed to open any keyboard event stream".to_string());
+    }
+
+    Ok(handles)
 }
 
 #[cfg(test)]
