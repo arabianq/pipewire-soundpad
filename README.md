@@ -162,7 +162,7 @@ Run `pwsp-cli <group> --help` for the full list.
 
 By default (`Auto` mode), `pwsp-daemon` uses the standard **XDG Desktop Portal** (`org.freedesktop.portal.GlobalShortcuts`), which works out of the box on KDE Plasma, GNOME, Hyprland, and in Flatpak without extra permissions.
 
-On environments where the GlobalShortcuts portal is unavailable (such as Sway, Niri, or X11), the daemon automatically falls back to `evdev`, which reads `/dev/input/event*` directly. To use the `evdev` backend, add your user to the `input` group:
+On environments where the GlobalShortcuts portal is unavailable (such as Sway, or X11), the daemon automatically falls back to `evdev`, which reads `/dev/input/event*` directly. To use the `evdev` backend, add your user to the `input` group:
 
 ```bash
 sudo usermod -aG input $USER

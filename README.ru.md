@@ -172,7 +172,7 @@ pwsp-cli set input <имя>
 
 По умолчанию (режим `Авто`) `pwsp-daemon` использует стандартный **XDG Desktop Portal** (`org.freedesktop.portal.GlobalShortcuts`), который работает «из коробки» в KDE Plasma, GNOME, Hyprland и во Flatpak без дополнительных прав.
 
-В окружениях без поддержки этого портала (например, Sway, Niri или X11) демон автоматически откатывается на `evdev`, который читает `/dev/input/event*` напрямую. Для работы бэкенда `evdev` добавьте себя в группу `input`:
+В окружениях без поддержки этого портала (например, Sway или X11) демон автоматически откатывается на `evdev`, который читает `/dev/input/event*` напрямую. Для работы бэкенда `evdev` добавьте себя в группу `input`:
 
 ```bash
 sudo usermod -aG input $USER
