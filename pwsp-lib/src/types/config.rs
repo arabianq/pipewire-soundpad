@@ -12,6 +12,23 @@ use std::{
     time::SystemTime,
 };
 
+#[derive(Default, Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum HotkeyBackend {
+    #[default]
+    Auto,
+    Portal,
+    Evdev,
+    Disabled,
+}
+
+#[derive(Default, Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ActiveHotkeyBackend {
+    #[default]
+    None,
+    Portal,
+    Evdev,
+}
+
 #[derive(Default, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DaemonConfig {
@@ -20,6 +37,7 @@ pub struct DaemonConfig {
     pub default_monitoring_volume: Option<f32>,
     pub default_mic_volume: Option<f32>,
     pub default_volume_multiplier: Option<f32>,
+    pub hotkey_backend: HotkeyBackend,
 }
 
 impl DaemonConfig {
@@ -183,6 +201,32 @@ pub struct HotkeySlot {
     pub slot: String,
     pub action: Request,
     pub key_chord: Option<String>,
+}
+
+impl HotkeySlot {
+    /// Human-readable description for desktop portal shortcut dialogs.
+    pub fn description(&self) -> String {
+        match self.action.name.as_str() {
+            "play" => {
+                if let Some(file_path_str) = self.action.args.get("file_path") {
+                    let name = Path::new(file_path_str)
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy();
+                    if !name.is_empty() {
+                        return format!("Play {}", name);
+                    }
+                }
+                format!("Play ({})", self.slot)
+            }
+            "toggle_pause" => "Toggle Pause".to_string(),
+            "pause" => "Pause Playback".to_string(),
+            "resume" => "Resume Playback".to_string(),
+            "stop" => "Stop Playback".to_string(),
+            "toggle_loop" => "Toggle Loop".to_string(),
+            other => format!("{} ({})", other, self.slot),
+        }
+    }
 }
 
 #[derive(Default, Clone, Debug, Serialize, Deserialize)]
