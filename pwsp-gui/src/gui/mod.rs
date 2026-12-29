@@ -416,7 +416,7 @@ fn load_system_fonts(fonts: &mut FontDefinitions) -> Result<()> {
 }
 
 pub async fn run() -> Result<()> {
-    const ICON: &[u8] = include_bytes!("../../assets/hicolor/256x256/apps/pwsp.png");
+    const ICON: &[u8] = include_bytes!("../../assets/hicolor/256x256/apps/ru.arabianq.pwsp.png");
 
     let options = NativeOptions {
         centered: true,

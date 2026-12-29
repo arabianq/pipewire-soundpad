@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./pwsp-gui/assets/hicolor/scalable/apps/pwsp.svg" alt="" width="128" height="128">
+  <img src="./pwsp-gui/assets/hicolor/scalable/apps/ru.arabianq.pwsp.svg" alt="" width="128" height="128">
 </p>
 
 <h1 align="center">PipeWire Soundpad (PWSP)</h1>

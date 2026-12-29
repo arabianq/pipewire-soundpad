@@ -56,12 +56,12 @@ assets = [
         "755",
     ],
     [
-        "assets/pwsp-gui.desktop",
+        "assets/ru.arabianq.pwsp.desktop",
         "usr/share/applications/ru.arabianq.pwsp.desktop",
         "644",
     ],
     [
-        "assets/hicolor/*/apps/pwsp.*",
+        "assets/hicolor/*/apps/ru.arabianq.pwsp.*",
         "usr/share/icons/hicolor/",
         "644",
     ],
