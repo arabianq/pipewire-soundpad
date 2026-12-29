@@ -209,88 +209,115 @@ pub async fn start(
     println!("Global hotkeys (portal): connected (v{})", portal.version());
 
     let task = tokio::spawn(async move {
-        let mut closed_stream = match session.receive_closed().await {
-            Ok(stream) => Some(stream),
-            Err(err) => {
-                eprintln!("Global hotkeys (portal): receive_closed failed: {err}");
-                None
-            }
-        };
+        let mut session = session;
 
-        loop {
-            tokio::select! {
-                Some(activated) = activated_stream.next() => {
-                    let slot_id = activated.shortcut_id().to_string();
-                    if let Ok(config) = HotkeyConfig::load()
-                        && let Some(slot) = config.find_slot(&slot_id)
-                        && let Some(cmd) = parse_command(&slot.action)
-                    {
-                        cmd.execute().await;
+        'session: loop {
+            let mut closed_stream = session.receive_closed().await.ok();
+
+            let recreate = loop {
+                tokio::select! {
+                    Some(activated) = activated_stream.next() => {
+                        let slot_id = activated.shortcut_id().to_string();
+                        if let Ok(config) = HotkeyConfig::load()
+                            && let Some(slot) = config.find_slot(&slot_id)
+                            && let Some(cmd) = parse_command(&slot.action)
+                        {
+                            cmd.execute().await;
+                        }
                     }
-                }
-                Some(changed) = changed_stream.next() => {
-                    on_triggers_updated(shortcuts_to_trigger_map(changed.shortcuts()));
-                }
-                Some(_) = async {
-                    match closed_stream.as_mut() {
-                        Some(stream) => stream.next().await,
-                        None => std::future::pending().await,
+                    Some(changed) = changed_stream.next() => {
+                        on_triggers_updated(shortcuts_to_trigger_map(changed.shortcuts()));
                     }
-                } => {
-                    eprintln!("Global hotkeys (portal): session was closed by desktop portal");
-                    break;
-                }
-                Some(cmd) = cmd_rx.recv() => {
-                    match cmd {
-                        PortalCommand::Sync => {
-                            if let Ok(config) = HotkeyConfig::load() {
-                                match bind_config_shortcuts(&portal, &session, &config, None).await {
-                                    Ok(bound) => on_triggers_updated(shortcuts_to_trigger_map(&bound)),
-                                    Err(err) => {
-                                        eprintln!("Global hotkeys (portal): sync failed: {err}");
-                                    }
+                    Some(_) = async {
+                        match closed_stream.as_mut() {
+                            Some(stream) => stream.next().await,
+                            None => std::future::pending().await,
+                        }
+                    } => {
+                        eprintln!("Global hotkeys (portal): session was closed by desktop portal");
+                        break 'session;
+                    }
+                    Some(cmd) = cmd_rx.recv() => {
+                        match cmd {
+                            PortalCommand::Sync => {
+                                // The GlobalShortcuts portal specification only allows calling
+                                // BindShortcuts once per session, so recreate the session on sync.
+                                break Some((None, None));
+                            }
+                            PortalCommand::Configure { parent_window, reply } => {
+                                let identifier = parse_window_identifier(parent_window.as_deref());
+                                if portal.version() >= 2 {
+                                    let result = portal
+                                        .configure_shortcuts(
+                                            &session,
+                                            identifier.as_ref(),
+                                            ConfigureShortcutsOptions::default(),
+                                        )
+                                        .await
+                                        .map_err(|e| format!("ConfigureShortcuts failed: {e}"));
+                                    let _ = reply.send(result);
+                                } else {
+                                    // v1 portals do not support ConfigureShortcuts; recreate the
+                                    // session and re-run BindShortcuts to show the dialog.
+                                    break Some((identifier, Some(reply)));
                                 }
                             }
                         }
-                        PortalCommand::Configure { parent_window, reply } => {
-                            let identifier = parse_window_identifier(parent_window.as_deref());
-                            let result = if portal.version() >= 2 {
-                                portal
-                                    .configure_shortcuts(
-                                        &session,
-                                        identifier.as_ref(),
-                                        ConfigureShortcutsOptions::default(),
-                                    )
-                                    .await
-                                    .map_err(|e| format!("ConfigureShortcuts failed: {e}"))
-                            } else {
-                                match HotkeyConfig::load() {
-                                    Ok(config) => {
-                                        match bind_config_shortcuts(
-                                            &portal,
-                                            &session,
-                                            &config,
-                                            identifier.as_ref(),
-                                        )
-                                        .await
-                                        {
-                                            Ok(bound) => {
-                                                on_triggers_updated(shortcuts_to_trigger_map(&bound));
-                                                Ok(())
-                                            }
-                                            Err(err) => Err(err),
-                                        }
-                                    }
-                                    Err(err) => Err(format!("Failed to load hotkeys: {err}")),
-                                }
-                            };
-                            let _ = reply.send(result);
-                        }
+                    }
+                    else => {
+                        eprintln!("Global hotkeys (portal): event stream ended");
+                        break 'session;
                     }
                 }
-                else => {
-                    eprintln!("Global hotkeys (portal): event stream ended");
-                    break;
+            };
+
+            drop(closed_stream);
+
+            if let Some((identifier, reply)) = recreate {
+                let _ = session.close().await;
+                match portal.create_session(CreateSessionOptions::default()).await {
+                    Ok(new_session) => {
+                        session = new_session;
+                    }
+                    Err(err) => {
+                        let msg = format!("CreateSession failed: {err}");
+                        eprintln!("Global hotkeys (portal): {msg}");
+                        if let Some(reply) = reply {
+                            let _ = reply.send(Err(msg));
+                        }
+                        break 'session;
+                    }
+                }
+
+                let result = match HotkeyConfig::load() {
+                    Ok(config) => {
+                        if config.slots.is_empty() {
+                            on_triggers_updated(HashMap::new());
+                            Ok(())
+                        } else {
+                            match bind_config_shortcuts(
+                                &portal,
+                                &session,
+                                &config,
+                                identifier.as_ref(),
+                            )
+                            .await
+                            {
+                                Ok(bound) => {
+                                    on_triggers_updated(shortcuts_to_trigger_map(&bound));
+                                    Ok(())
+                                }
+                                Err(err) => Err(err),
+                            }
+                        }
+                    }
+                    Err(err) => Err(format!("Failed to load hotkeys: {err}")),
+                };
+
+                if let Some(reply) = reply {
+                    let _ = reply.send(result);
+                } else if let Err(err) = result {
+                    eprintln!("Global hotkeys (portal): sync failed: {err}");
                 }
             }
         }
