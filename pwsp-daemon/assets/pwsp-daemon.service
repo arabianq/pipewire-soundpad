@@ -1,7 +1,7 @@
 [Unit]
 Description=Pipewire Soundpad Daemon
 Requires=pipewire.service
-After=pipewire.service
+After=pipewire.service graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
@@ -13,4 +13,4 @@ RuntimeDirectory=pwsp
 SyslogIdentifier=pwsp-daemon
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

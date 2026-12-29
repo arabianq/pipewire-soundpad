@@ -15,7 +15,6 @@ finish-args:
   - --filesystem=xdg-run/pwsp:create
   - --filesystem=xdg-run/app/ru.arabianq.pwsp:create
   - --filesystem=home
-  - --device=all
   - --device=dri
   - --talk-name=org.freedesktop.portal.Desktop
   - --talk-name=org.freedesktop.portal.Documents
@@ -37,9 +36,8 @@ modules:
       - install -Dm755 target/release/pwsp-gui /app/bin/pwsp-gui
       - install -Dm755 packages/flatpak/pwsp-wrapper.py /app/bin/pwsp-wrapper.py
       - |
-        for icon in pwsp-gui/assets/hicolor/*/apps/pwsp.*; do
-          path=${icon#pwsp-gui/assets/}
-          install -Dm644 "$icon" "/app/share/icons/${path%/*}/ru.arabianq.pwsp.${icon##*.}" || exit 1
+        for icon in pwsp-gui/assets/hicolor/*/apps/ru.arabianq.pwsp.*; do
+          install -Dm644 "$icon" "/app/share/icons/${icon#pwsp-gui/assets/}" || exit 1
         done
       - install -Dm644 packages/flatpak/ru.arabianq.pwsp.desktop /app/share/applications/ru.arabianq.pwsp.desktop
       - install -Dm644 packages/flatpak/ru.arabianq.pwsp.metainfo.xml /app/share/metainfo/ru.arabianq.pwsp.metainfo.xml

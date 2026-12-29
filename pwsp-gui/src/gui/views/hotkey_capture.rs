@@ -15,6 +15,8 @@ impl SoundpadGui {
             ui.add_space(10.0);
             let target = if let Some(slot) = &self.app_state.assigning_hotkey_slot {
                 format!("{} '{}'", t!("gui.hotkeys.capture.for"), slot)
+            } else if let Some((slot, _)) = &self.app_state.assigning_hotkey_action {
+                format!("{} '{}'", t!("gui.hotkeys.capture.for"), slot)
             } else if let Some(path) = &self.app_state.assigning_hotkey_for_file {
                 format!(
                     "{} '{}'",

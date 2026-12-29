@@ -146,6 +146,8 @@ pub fn start_app_state_thread(audio_player_state_shared: Arc<Mutex<AudioPlayerSt
 
                 guard.is_daemon_running = true;
                 guard.daemon_version = full_state.daemon_version;
+                guard.active_hotkey_backend = full_state.active_hotkey_backend;
+                guard.portal_triggers = full_state.portal_triggers;
             }
 
             // Poll hotkey config at a lower frequency (~every 2 seconds)

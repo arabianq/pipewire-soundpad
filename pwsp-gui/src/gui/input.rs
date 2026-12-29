@@ -1,6 +1,6 @@
 use crate::gui::SoundpadGui;
 use egui::{Context, Id, Key, Modifiers};
-use pwsp_lib::types::socket::Request;
+use pwsp_lib::types::{config::ActiveHotkeyBackend, socket::Request};
 use pwsp_lib::utils::gui::make_request_async;
 
 /// Convert an egui Key + Modifiers to a normalized chord string like "Ctrl+Shift+A".
@@ -110,6 +110,7 @@ impl SoundpadGui {
                 self.app_state.hotkey_capture_active = false;
                 self.app_state.assigning_hotkey_slot = None;
                 self.app_state.assigning_hotkey_for_file = None;
+                self.app_state.assigning_hotkey_action = None;
                 return;
             }
 
@@ -136,6 +137,18 @@ impl SoundpadGui {
                     self.app_state
                         .hotkey_config
                         .set_key_chord(&slot, Some(chord));
+                } else if let Some((slot_name, action)) =
+                    self.app_state.assigning_hotkey_action.take()
+                {
+                    make_request_async(Request::set_hotkey_action_and_key(
+                        &slot_name, &action, &chord,
+                    ));
+                    self.app_state
+                        .hotkey_config
+                        .set_slot(slot_name.clone(), action);
+                    self.app_state
+                        .hotkey_config
+                        .set_key_chord(&slot_name, Some(chord));
                 } else if let Some(file_path) = self.app_state.assigning_hotkey_for_file.take() {
                     // Auto-create a slot from the file name
                     let slot_name = file_path
@@ -159,6 +172,7 @@ impl SoundpadGui {
                 self.app_state.hotkey_capture_active = false;
                 self.app_state.assigning_hotkey_slot = None;
                 self.app_state.assigning_hotkey_for_file = None;
+                self.app_state.assigning_hotkey_action = None;
             }
             return;
         }
@@ -196,23 +210,26 @@ impl SoundpadGui {
                 });
             }
 
-            // Check for hotkey chord triggers
-            let slots_to_play: Vec<String> = ctx.input(|i| {
-                let mut result = vec![];
-                for slot in &self.app_state.hotkey_config.slots {
-                    if let Some(chord) = &slot.key_chord
-                        && let Some((mods, key)) = parse_chord(chord)
-                        && i.modifiers == mods
-                        && i.key_pressed(key)
-                    {
-                        result.push(slot.slot.clone());
+            // Check for hotkey chord triggers only when no global hotkey backend is active,
+            // to avoid triggering the same slot twice while the window is focused.
+            if self.audio_player_state.active_hotkey_backend == ActiveHotkeyBackend::None {
+                let slots_to_play: Vec<String> = ctx.input(|i| {
+                    let mut result = vec![];
+                    for slot in &self.app_state.hotkey_config.slots {
+                        if let Some(chord) = &slot.key_chord
+                            && let Some((mods, key)) = parse_chord(chord)
+                            && i.modifiers == mods
+                            && i.key_pressed(key)
+                        {
+                            result.push(slot.slot.clone());
+                        }
                     }
-                }
-                result
-            });
+                    result
+                });
 
-            for slot in slots_to_play {
-                self.play_hotkey_slot(&slot);
+                for slot in slots_to_play {
+                    self.play_hotkey_slot(&slot);
+                }
             }
         }
         // });

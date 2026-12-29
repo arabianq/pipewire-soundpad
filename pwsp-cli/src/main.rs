@@ -79,6 +79,8 @@ enum Actions {
     ClearHotkey { slot: String },
     /// Clear the key chord for a hotkey slot
     ClearHotkeyKey { slot: String },
+    /// Open system shortcut configuration dialog (XDG Desktop Portal)
+    ConfigureHotkeys,
 }
 
 #[derive(Subcommand, Debug)]
@@ -126,6 +128,8 @@ enum GetCommands {
     FullState,
     /// All hotkey slots
     Hotkeys,
+    /// Active global hotkey backend
+    HotkeyBackend,
 }
 
 #[derive(Subcommand, Debug)]
@@ -199,6 +203,7 @@ async fn main() -> Result<()> {
             Actions::PlayHotkey { slot } => Request::play_hotkey(&slot),
             Actions::ClearHotkey { slot } => Request::clear_hotkey(&slot),
             Actions::ClearHotkeyKey { slot } => Request::clear_hotkey_key(&slot),
+            Actions::ConfigureHotkeys => Request::configure_hotkeys(None),
         },
         Commands::Get { parameter } => match parameter {
             GetCommands::IsPaused => Request::get_is_paused(),
@@ -218,6 +223,7 @@ async fn main() -> Result<()> {
             GetCommands::DaemonConfig => Request::get_daemon_config(),
             GetCommands::FullState => Request::get_full_state(),
             GetCommands::Hotkeys => Request::get_hotkeys(),
+            GetCommands::HotkeyBackend => Request::get_hotkey_backend(),
         },
         Commands::Set { parameter } => match parameter {
             SetCommands::Volume { volume, id } => Request::set_volume(volume, id),

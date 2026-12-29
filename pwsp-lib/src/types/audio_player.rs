@@ -1,5 +1,8 @@
 use crate::{
-    types::pipewire::{AudioDevice, DeviceType},
+    types::{
+        config::ActiveHotkeyBackend,
+        pipewire::{AudioDevice, DeviceType},
+    },
     utils::{
         daemon::with_daemon_config,
         pipewire::{
@@ -60,6 +63,10 @@ pub struct FullState {
     pub current_output: String,
     pub all_outputs: HashMap<String, String>,
     pub daemon_version: String,
+    #[serde(default)]
+    pub active_hotkey_backend: ActiveHotkeyBackend,
+    #[serde(default)]
+    pub portal_triggers: HashMap<String, String>,
 }
 
 /// Which of the two independent output paths a volume applies to.
