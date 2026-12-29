@@ -128,6 +128,32 @@ async fn register_host_app_if_needed() {
     }
 }
 
+async fn has_unbound_slots(
+    portal: &GlobalShortcuts,
+    session: &Session<GlobalShortcuts>,
+) -> bool {
+    let Ok(config) = HotkeyConfig::load() else {
+        return false;
+    };
+    if config.slots.is_empty() {
+        return false;
+    }
+    let Ok(req) = portal
+        .list_shortcuts(session, ListShortcutsOptions::default())
+        .await
+    else {
+        return true;
+    };
+    let Ok(listed) = req.response() else {
+        return true;
+    };
+    let bound_ids: HashSet<&str> = listed.shortcuts().iter().map(|s| s.id()).collect();
+    config
+        .slots
+        .iter()
+        .any(|slot| !bound_ids.contains(slot.slot.as_str()))
+}
+
 async fn bind_config_shortcuts(
     portal: &GlobalShortcuts,
     session: &Session<GlobalShortcuts>,
@@ -173,27 +199,6 @@ pub async fn start(
 
     let listed_shortcuts = listed.shortcuts();
     on_triggers_updated(shortcuts_to_trigger_map(listed_shortcuts));
-
-    // Only call BindShortcuts on startup when local slots are missing from the portal session,
-    // so we don't pop up an unwanted configuration dialog on every login.
-    if let Ok(config) = HotkeyConfig::load()
-        && !config.slots.is_empty()
-    {
-        let bound_ids: HashSet<&str> = listed_shortcuts.iter().map(|s| s.id()).collect();
-        let has_unbound = config
-            .slots
-            .iter()
-            .any(|slot| !bound_ids.contains(slot.slot.as_str()));
-
-        if has_unbound {
-            match bind_config_shortcuts(&portal, &session, &config, None).await {
-                Ok(bound) => on_triggers_updated(shortcuts_to_trigger_map(&bound)),
-                Err(err) => {
-                    eprintln!("Global hotkeys (portal): initial bind failed: {err}");
-                }
-            }
-        }
-    }
 
     let mut activated_stream = portal
         .receive_activated()
@@ -246,7 +251,8 @@ pub async fn start(
                             }
                             PortalCommand::Configure { parent_window, reply } => {
                                 let identifier = parse_window_identifier(parent_window.as_deref());
-                                if portal.version() >= 2 {
+                                let has_unbound = has_unbound_slots(&portal, &session).await;
+                                if portal.version() >= 2 && !has_unbound {
                                     let result = portal
                                         .configure_shortcuts(
                                             &session,
@@ -257,8 +263,9 @@ pub async fn start(
                                         .map_err(|e| format!("ConfigureShortcuts failed: {e}"));
                                     let _ = reply.send(result);
                                 } else {
-                                    // v1 portals do not support ConfigureShortcuts; recreate the
-                                    // session and re-run BindShortcuts to show the dialog.
+                                    // Either there are local slots not yet registered in the portal,
+                                    // or the portal is v1 (no ConfigureShortcuts): recreate the
+                                    // session and run BindShortcuts to register & show the dialog.
                                     break Some((identifier, Some(reply)));
                                 }
                             }
