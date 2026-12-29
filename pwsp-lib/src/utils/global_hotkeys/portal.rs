@@ -74,17 +74,16 @@ pub fn chord_to_xdg_trigger(chord: &str) -> Option<String> {
 
 fn parse_window_identifier(raw: Option<&str>) -> Option<WindowIdentifier> {
     let raw = raw?.trim();
-    if let Some(handle) = raw.strip_prefix("wayland:") {
-        if !handle.is_empty() {
-            return Some(WindowIdentifier::from_xdg_foreign_exported(
-                handle.to_string(),
-            ));
-        }
-    } else if let Some(xid_hex) = raw.strip_prefix("x11:") {
-        if let Ok(xid) = std::os::raw::c_ulong::from_str_radix(xid_hex.trim_start_matches("0x"), 16)
-        {
-            return Some(WindowIdentifier::from_xid(xid));
-        }
+    if let Some(handle) = raw.strip_prefix("wayland:")
+        && !handle.is_empty()
+    {
+        return Some(WindowIdentifier::from_xdg_foreign_exported(
+            handle.to_string(),
+        ));
+    } else if let Some(xid_hex) = raw.strip_prefix("x11:")
+        && let Ok(xid) = std::os::raw::c_ulong::from_str_radix(xid_hex.trim_start_matches("0x"), 16)
+    {
+        return Some(WindowIdentifier::from_xid(xid));
     }
     None
 }
