@@ -1,5 +1,8 @@
 use crate::{
-    types::{config::ActiveHotkeyBackend, pipewire::{AudioDevice, DeviceType}},
+    types::{
+        config::ActiveHotkeyBackend,
+        pipewire::{AudioDevice, DeviceType},
+    },
     utils::{
         daemon::with_daemon_config,
         pipewire::{

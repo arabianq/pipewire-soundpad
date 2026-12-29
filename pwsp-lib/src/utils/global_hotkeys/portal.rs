@@ -56,12 +56,14 @@ pub fn chord_to_xdg_trigger(chord: &str) -> Option<String> {
     }
 
     let key = parts[parts.len() - 1];
-    let xdg_key = if key.len() == 1 && key.chars().next().is_some_and(|c| c.is_ascii_alphanumeric())
+    let xdg_key = if key.len() == 1
+        && key
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_alphanumeric())
     {
         key.to_ascii_lowercase()
-    } else if key.starts_with('F')
-        && key.len() > 1
-        && key[1..].chars().all(|c| c.is_ascii_digit())
+    } else if key.starts_with('F') && key.len() > 1 && key[1..].chars().all(|c| c.is_ascii_digit())
     {
         key.to_string()
     } else {
@@ -134,7 +136,12 @@ async fn bind_config_shortcuts(
 ) -> Result<Vec<Shortcut>, String> {
     let shortcuts = build_new_shortcuts(config);
     let response = portal
-        .bind_shortcuts(session, &shortcuts, identifier, BindShortcutsOptions::default())
+        .bind_shortcuts(
+            session,
+            &shortcuts,
+            identifier,
+            BindShortcutsOptions::default(),
+        )
         .await
         .map_err(|e| format!("BindShortcuts failed: {e}"))?
         .response()
@@ -199,10 +206,7 @@ pub async fn start(
 
     let (cmd_tx, mut cmd_rx) = mpsc::unbounded_channel::<PortalCommand>();
 
-    println!(
-        "Global hotkeys (portal): connected (v{})",
-        portal.version()
-    );
+    println!("Global hotkeys (portal): connected (v{})", portal.version());
 
     let task = tokio::spawn(async move {
         let mut closed_stream = match session.receive_closed().await {

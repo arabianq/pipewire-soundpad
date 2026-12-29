@@ -726,7 +726,10 @@ impl Executable for GetHotkeyBackendCommand {
     async fn execute(&self) -> Response {
         match serde_json::to_string(&global_hotkeys::active_backend()) {
             Ok(json) => Response::new(true, json),
-            Err(err) => Response::new(false, format!("Failed to serialize hotkey backend: {}", err)),
+            Err(err) => Response::new(
+                false,
+                format!("Failed to serialize hotkey backend: {}", err),
+            ),
         }
     }
 }
